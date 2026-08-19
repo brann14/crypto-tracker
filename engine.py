@@ -48,10 +48,38 @@ def get_crypto_data(crypto_id, vs_currency, days, symbol):
 
     raw_data = response.json()
 
-    return raw_data
+    return organize_data(raw_data, crypto_id, vs_currency, days, symbol)
 
-def display_btc_data_plain():
-    raw_data = get_crypto_data("bitcoin", "usd", 1, "btc")
-    print(raw_data)
+def ask_input():
+    # ask the user for the crypto currency info that they want to check
+    crypto_id = input("enter the crypto currency id: ")
+    vs_currency = input("enter the currency you want to compare the crypto currency to: ")
+    days = input("enter the number of days you want to check the crypto currency for: ")
+    
+    match crypto_id:
+        case "bitcoin":
+            symbol = "btc"
+        case "ethereum":
+            symbol = "eth"
+        case "dogecoin":
+            symbol = "doge"
+        case _:
+            print("invalid crypto currency id or we do not support that crypto currency yet, please run the program again")
+            return None, None, None, None
 
-BITCOIN_DATA = display_btc_data_plain()
+    return get_crypto_data(crypto_id, vs_currency, days, symbol)
+            
+def organize_data(raw_data, crypto_id, vs_currency, days, symbol):
+    # organize the raw dat into JSON format for easier access and display
+    organized_data = {
+        "crypto_id": crypto_id,
+        "vs_currency": vs_currency,
+        "days": days,
+        "symbol": symbol,
+        "current_price": raw_data[crypto_id][vs_currency],
+        "last_updated_at": raw_data[crypto_id]["last_updated_at"],
+        #"24h_vol": raw_data[crypto_id]["24h_vol"]
+    }
+    print(organized_data) # comment if you do not want to print the organized data to the terminal
+    # returns the data organized
+    return organized_data

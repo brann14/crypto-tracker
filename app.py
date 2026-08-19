@@ -3,7 +3,20 @@
 # imports
 
 import os
-import plotly
 import streamlit as st
 
-from engine.py import get_crypto_data, display_btc_data_plain, BITCOIN_DATA
+from engine import get_crypto_data, ask_input, organize_data
+
+# variables
+
+organized_data = {}
+
+# fetch the organized data from engine.py
+
+organized_data = ask_input()
+print(organized_data) # comment if you do not want to print the organized data to the terminal
+
+# main app logic
+
+if organized_data is not None:
+    st.line_chart(organized_data["current_price"])  

@@ -3,8 +3,12 @@
 # imports
 
 import os
+import time
+import pandas as pd
 import requests
 from dotenv import load_dotenv
+
+from crypto_currencies import get_symbol
 
 load_dotenv()
 
@@ -29,6 +33,11 @@ def ping_coingeko_api():
 # ping_coingeko_api() uncomment this line to test
 # run python engine.py to test if the API is working correctly. If it is, you should see "200" sttus code printed in your terminal
 
+def manual_ratelimit():
+    # manually rate limit the API calls to avoid hitting the rate limit
+    # this is a simple implementation and can be improved
+    time.sleep(10) # sleep for 10 seconds between API calls
+
 def get_crypto_data(crypto_id, vs_currency, days, symbol):
     # url of the crypto currency wanted to track
     url = f"{BASE_URL}simple/price"
@@ -50,22 +59,38 @@ def get_crypto_data(crypto_id, vs_currency, days, symbol):
 
     return organize_data(raw_data, crypto_id, vs_currency, days, symbol)
 
+def get_price_history(crypto_id, vs_currency, days):
+    manual_ratelimit()
+    # simple/price only gives one price for right now, which is a single number and cant be charted
+    url = f"{BASE_URL}coins/{crypto_id}/market_chart"
+    headers = {"x-cg-demo-api-key": API_KEY}
+    params = {
+        "vs_currency": vs_currency,
+        "days": days
+    }
+
+    response = requests.get(url, params=params, headers=headers)
+    raw_data = response.json()
+
+    # each entry is [unix timestamp in milliseconds, price]
+    history = pd.DataFrame(raw_data["prices"], columns=["time", "price"])
+    history["time"] = pd.to_datetime(history["time"], unit="ms")
+
+    # returns the history indexed by time so streamlit puts dates on the x axis
+    return history.set_index("time")
+
 def ask_input():
     # ask the user for the crypto currency info that they want to check
     crypto_id = input("enter the crypto currency id: ")
     vs_currency = input("enter the currency you want to compare the crypto currency to: ")
     days = input("enter the number of days you want to check the crypto currency for: ")
     
-    match crypto_id:
-        case "bitcoin":
-            symbol = "btc"
-        case "ethereum":
-            symbol = "eth"
-        case "dogecoin":
-            symbol = "doge"
-        case _:
-            print("invalid crypto currency id or we do not support that crypto currency yet, please run the program again")
-            return None, None, None, None
+    # a match on every coin id would be ~18000 string comparisons, a dict lookup is one
+    symbol = get_symbol(crypto_id)
+
+    if symbol is None:
+        print("invalid crypto currency id or we do not support that crypto currency yet, please run the program again")
+        return None
 
     return get_crypto_data(crypto_id, vs_currency, days, symbol)
             

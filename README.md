@@ -38,7 +38,7 @@ in your terminal, execute this command
 ```
 python -m pip -r requirements.txt
 ```python
-python -m streamlit run app.py"
+python -m streamlit run app.py```
 
 ## you have set crypto tracker successfully!
 
